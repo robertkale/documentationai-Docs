@@ -13,6 +13,12 @@ Supported integration types covered on this page: CRM connectors, electronic sig
 
 </Callout>
 
+<Callout kind="tip">
+
+If you plan to connect to HubSpot or Slack, follow the dedicated setup guides: [HubSpot Integration](/hubspot-integration) and [Slack Integration](/slack-integration).
+
+</Callout>
+
 ### Prerequisites
 
 - An account with appropriate permissions to create integrations.
@@ -21,117 +27,28 @@ Supported integration types covered on this page: CRM connectors, electronic sig
 
 ### CRM integrations
 
-CRM integrations sync records and key events between this platform and your sales or customer systems. Typical uses:
+We provide a first-class integration for HubSpot and a clear path for custom CRM integrations using the platform API or webhooks.
 
-- Create or update records when documents are created or completed.
-- Lookup customer data to prefill templates.
-- Push status changes into opportunity workflows.
+- HubSpot
+  - What it is: a built-in connector that lets you authorize your HubSpot account and map platform objects (for example, contacts, companies, deals) to HubSpot records.
+  - Typical flow: authorize via OAuth from the integrations UI, configure field mappings in the connector settings, then enable synchronization or event-driven creation of records.
+  - When to use it: pick the HubSpot connector when your organization uses HubSpot as the primary CRM and you want a maintained, UI-driven setup for common mappings and sync behavior.
+  - Quick setup:
+    1. Open the HubSpot connector in the integrations UI.
+    2. Sign in with a HubSpot account that has admin privileges and grant the requested scopes.
+    3. Configure object mappings and enable the sync or event actions you need.
+    4. Test with a sample record and verify the result in HubSpot.
+  - See the full HubSpot setup guide for step-by-step instructions: [HubSpot Integration](/hubspot-integration).
 
-Common implementation patterns:
-- Use the CRM's REST API to upsert records from platform events.
-- Map a minimal set of fields (ID, email, status, timestamp) to keep sync simple.
-- Handle duplicate prevention and rate limits in the CRM.
+- Custom CRM (API or webhooks)
+  - What it is: use the platform API to read/write data or subscribe to platform events via webhooks to push changes into any CRM that exposes an API.
+  - When to use it: choose a custom integration when you must support a CRM other than HubSpot, require bespoke mapping logic, or need two-way synchronization with business rules not covered by the built-in connector.
+  - Recommended approach:
+    1. Decide integration direction: one-way outbound (platform → CRM), inbound (CRM → platform), or two-way.
+    2. If outbound, subscribe to the relevant platform events and implement a receiver endpoint in your CRM middleware to map and persist objects.
+    3. If inbound or two-way, use the platform API for reads and writes and implement reconciliation logic (match external IDs, handle conflicts).
+    4. Implement retries, idempotency, and error handling to avoid duplicate records and to gracefully recover from transient failures.
+    5. Validate end-to-end with test data and monitor delivery/processing in production.
+  - Helpful references: consult the platform Webhooks page for event formats and delivery behavior, and the API reference for endpoints and authentication.
 
-If you need a starting point for event delivery, use the guidance under [Webhooks](/webhooks).
-
-### eSignatures
-
-eSignature integrations send documents to a signing provider and track signing status back in the platform.
-
-Key recommendations:
-- Use templating to keep documents consistent and minimize per-request changes.
-- Persist provider-specific identifiers so you can reconcile status updates.
-- Listen for signature-complete events and update the local status atomically.
-
-Many providers offer direct APIs and webhook callbacks. Treat the provider as the source of truth for signing events and reconcile differences periodically.
-
-### Zapier
-
-Zapier provides a no-code way to connect the platform to hundreds of apps.
-
-- Use Zapier when you need quick automations without writing server code.
-- Common Zaps: create CRM leads, send Slack notifications, or create tasks in project tools.
-- For reliable event delivery, route platform events to a webhook endpoint that Zapier consumes, or use Zapier’s built-in webhook trigger.
-
-Zapier is ideal for prototypes and lightweight automations. For production-critical flows prefer direct API integrations or webhooks for better reliability and observability.
-
-### Custom API and webhooks
-
-Custom integrations give you full control over data flow and are the recommended approach for production workflows.
-
-<Steps>
-
-<Step title="1. plan events and fields" icon="settings">
-
-Decide which platform events you need (for example: document.created, document.completed) and which fields are required in each payload. Keep payloads minimal and include a stable external id for each record.
-
-</Step>
-
-<Step title="2. secure authentication" icon="lock">
-
-Choose an authentication method for your integration:
-
-- Server-to-server requests: use API keys with least privilege.
-- Webhook endpoints: verify requests with a shared secret or signature header.
-
-</Step>
-
-<Step title="3. deliver and handle events" icon="terminal">
-
-Create an endpoint to receive events and process them reliably. A typical webhook payload looks like:
-
-```json
-{
-  "event": "document.completed",
-  "document_id": "doc_12345",
-  "external_id": "crm_67890",
-  "timestamp": "2025-01-01T12:00:00Z",
-  "metadata": {
-    "signed_by": "alice@example.com"
-  }
-}
-```
-
-When sending events from your system to the platform, use an authenticated POST with JSON:
-
-```bash
-curl -X POST "https://api.example.com/integrations/events" \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "event": "document.created",
-    "document_id": "doc_789",
-    "external_id": "crm_123"
-  }'
-```
-
-For incoming webhooks from the platform, validate the signature, acknowledge receipt with a 2xx status, and process events idempotently.
-
-</Step>
-
-</Steps>
-
-<Callout kind="tip">
-
-For webhook reliability, implement retries and idempotency. If a webhook fails, the platform will retry delivery according to the configured retry policy. See [Webhooks](/webhooks) for retry and signing details.
-
-</Callout>
-
-### When to choose each option
-
-- Use CRM connectors when you need tight record synchronization with a specific sales system.
-- Use eSignature provider integrations for legally binding signature flows and provider features (templates, audit trails).
-- Use Zapier for rapid prototyping and simple automations without developer resources.
-- Choose custom API/webhooks for production-grade integrations that need reliability, observability, and fine-grained control.
-
-<Callout kind="alert">
-
-If your integration handles sensitive data, follow security best practices: use TLS, rotate keys, limit scopes, and log minimal sensitive information.
-
-</Callout>
-
-### Next steps
-
-- Start with [Quick start](/quickstart) if you haven't set up API credentials.
-- Implement event consumption using the patterns above and verify with the [Webhooks](/webhooks) guide.
-- For questions about supported payload fields or event types, contact your account team or support.
+For both HubSpot and custom CRM integrations, prioritize deterministic ID mapping and clear field-mapping rules to avoid duplicate records. If you need a starting template for a middleware receiver or mapping pattern, see the API and Webhooks documentation linked above.

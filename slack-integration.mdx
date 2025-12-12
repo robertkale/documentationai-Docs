@@ -1,0 +1,237 @@
+---
+title: "Slack integration guide"
+description: "Step-by-step guide to add Slack notifications and event handling using incoming webhooks and the Events API. Covers app setup, message formatting, event triggers, and security best practices."
+---
+
+## Overview
+
+This guide shows how to integrate with Slack to send messages and react to workspace events. It covers:
+
+- Creating a Slack app and enabling incoming webhooks and Events API.
+- Sending messages with JSON blocks or simple text.
+- Subscribing to event triggers and verifying event requests.
+- Security and operational best practices.
+
+Prerequisites:
+- A Slack workspace where you can install apps.
+- Access to a server or serverless endpoint that can receive HTTPS POST requests.
+- Familiarity with JSON and basic HTTP requests.
+
+See the integrations overview for other platform connectors: [Integrations](/integrations).
+
+<Callout kind="info">
+
+This page focuses on technical implementation. For Slack UI concepts, refer to Slack’s official docs. Use this guide as the canonical reference for integrating this product with Slack.
+
+</Callout>
+
+## Quick checklist
+
+- [ ] Create a Slack app.
+- [ ] Add scopes and enable incoming webhooks.
+- [ ] Install the app to your workspace.
+- [ ] Configure an Events API request URL and verify signatures.
+- [ ] Send a test message and handle retries.
+
+## Create and configure a Slack app
+
+Follow these steps in the Slack API dashboard (api.slack.com/apps):
+
+<Steps>
+<Step title="Create a new app" titleType="p">
+1. Open the Slack API dashboard and click *Create New App*.
+2. Choose *From scratch* and pick an app name and development workspace.
+3. Note the *App ID* and navigate to *OAuth & Permissions*.
+</Step>
+
+<Step title="Add OAuth scopes" titleType="p">
+1. Under *OAuth & Permissions*, add scopes required by your integration:
+   - For sending messages using webhooks, you typically do not need additional scopes if you use incoming webhooks.
+   - For the Events API or Web API methods, add scopes like `chat:write` or `channels:read` as required.
+2. Save changes and install or reinstall the app to the workspace to obtain an OAuth token.
+</Step>
+
+<Step title="Enable incoming webhooks" titleType="p">
+1. Open *Incoming Webhooks* and enable them.
+2. Click *Add New Webhook to Workspace* and choose a channel.
+3. Save the generated webhook URL securely. It has the form `https://hooks.slack.com/services/AAA/BBB/CCC`.
+</Step>
+
+<Step title="Enable Events API (optional)" titleType="p">
+1. Open *Event Subscriptions* and switch it on.
+2. Set the *Request URL* to your HTTPS endpoint that will receive events.
+3. Subscribe to workspace or bot events you need (for example, `message.channels`, `reaction_added`).
+4. Slack will send a verification challenge to your URL during setup; respond as described below.
+</Step>
+</Steps>
+
+## Incoming webhook usage
+
+Incoming webhooks are the simplest way to post messages to Slack channels.
+
+Minimum request (curl example):
+
+```bash
+curl -X POST "https://hooks.slack.com/services/AAA/BBB/CCC" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Hello from the integration!"}'
+```
+
+Supported payload keys:
+- `text` — plain text message (string).
+- `blocks` — Block Kit array for rich messages.
+- `attachments` — legacy attachments array.
+
+Message formatting with Block Kit (example):
+
+```json
+{
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Build succeeded* :white_check_mark:\nProject: example-app"
+      }
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "text": {"type": "plain_text", "text": "View build"},
+          "url": "https://ci.example.com/build/123"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Use `blocks` for structured layouts and `text` as a fallback for notifications.
+
+<Callout kind="tip">
+
+Use `blocks` when you need buttons, sections, or advanced formatting. Keep `text` concise because some clients prefer it for previews.
+
+</Callout>
+
+## Sending messages: copy-pasteable examples
+
+<CodeGroup tabs="bash,Node.js,Python">
+```bash
+curl -X POST "https://hooks.slack.com/services/AAA/BBB/CCC" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Deployment completed: staging"}'
+```
+```javascript
+// Node.js (fetch)
+import fetch from "node-fetch";
+
+const webhookUrl = "https://hooks.slack.com/services/AAA/BBB/CCC";
+
+await fetch(webhookUrl, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ text: "Deployment completed: staging" })
+});
+```
+```python
+# Python (requests)
+import requests
+webhook_url = "https://hooks.slack.com/services/AAA/BBB/CCC"
+requests.post(webhook_url, json={"text": "Deployment completed: staging"})
+```
+</CodeGroup>
+
+## Events API and request verification
+
+When using Event Subscriptions, Slack sends POST requests to your endpoint. Slack signs each request. You must verify the signature and timestamp to ensure the request is authentic and fresh.
+
+Verification steps (high level):
+1. Read the `X-Slack-Request-Timestamp` and `X-Slack-Signature` headers.
+2. Reject requests with a timestamp older than ~5 minutes to prevent replay attacks.
+3. Compute the HMAC SHA256 of the string `v0:{timestamp}:{raw_body}` using your app's signing secret.
+4. Compare the result with the signature (constant-time compare).
+
+Example verification: Node.js
+
+```javascript
+// Node verification (Express)
+import crypto from "crypto";
+import express from "express";
+const app = express();
+app.use(express.raw({ type: "application/json" }));
+
+app.post("/slack/events", (req, res) => {
+  const signingSecret = process.env.SLACK_SIGNING_SECRET;
+  const timestamp = req.headers["x-slack-request-timestamp"];
+  const sig = req.headers["x-slack-signature"];
+
+  // Reject old timestamps
+  if (Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 60 * 5) {
+    return res.status(400).send("Ignored: stale request");
+  }
+
+  const base = `v0:${timestamp}:${req.body.toString("utf8")}`;
+  const hmac = crypto.createHmac("sha256", signingSecret);
+  hmac.update(base);
+  const computed = `v0=${hmac.digest("hex")}`;
+
+  const safeCompare = crypto.timingSafeEqual(
+    Buffer.from(computed, "utf8"),
+    Buffer.from(sig, "utf8")
+  );
+
+  if (!safeCompare) return res.status(401).send("Verification failed");
+
+  const body = JSON.parse(req.body.toString("utf8"));
+
+  // Handle URL verification
+  if (body.type === "url_verification") {
+    return res.send(body.challenge);
+  }
+
+  // Acknowledge receipt quickly
+  res.status(200).send();
+
+  // Process event asynchronously
+  // ...
+});
+```
+
+Example verification: Python
+
+```python
+# Python (Flask)
+import os
+import hmac
+import hashlib
+from flask import Flask, request, abort, jsonify
+
+app = Flask(__name__)
+SIGNING_SECRET = os.environ["SLACK_SIGNING_SECRET"]
+
+@app.route("/slack/events", methods=["POST"])
+def slack_events():
+    timestamp = request.headers.get("X-Slack-Request-Timestamp")
+    signature = request.headers.get("X-Slack-Signature")
+    body = request.get_data().decode("utf-8")
+
+    # Reject old timestamps
+    if abs(int(time.time()) - int(timestamp)) > 60 * 5:
+        abort(400)
+
+    basestring = f"v0:{timestamp}:{body}".encode("utf-8")
+    my_sig = "v0=" + hmac.new(SIGNING_SECRET.encode("utf8"), basestring, hashlib.sha256).hexdigest()
+
+    if not hmac.compare_digest(my_sig, signature):
+        abort(401)
+
+    data = request.get_json()
+    if data.get("type") == "url_verification":
+        return jsonify({"challenge": data.get("challenge")})
+
+    # Acknowledge and process
+    return "", 200
+```

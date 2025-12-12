@@ -1,0 +1,167 @@
+---
+title: "HubSpot integration guide"
+description: "Beginner-friendly walkthrough for connecting HubSpot: what the integration does, how to connect your account, map contact fields, and what to expect after you sync."
+---
+
+## Overview
+
+This page walks you through connecting HubSpot to your account in plain language. It focuses on the UI steps you will take, what the integration does for you, how to map your contact fields, and simple tests to confirm everything is working. If you want more technical details later, see [Integrations](/integrations).
+
+## What the integration does
+
+- Syncs contact information between HubSpot and your account so you see the same contact data in both places.
+- Keeps common fields like email, first name, last name, phone, and company aligned.
+- Lets you choose which side is authoritative for specific fields (for example, prefer HubSpot values or prefer your system).
+- Shows sync status so you can confirm which records were transferred or need attention.
+
+## Before you start
+
+- You need a HubSpot account with permission to install apps or create a private app.
+- Decide who will manage the connection (an admin is recommended).
+- Prepare a short list of the contact fields you care about (for example: email, first name, last name, phone, company).
+
+## Connect HubSpot
+
+<Steps>
+
+<Step title="Open the integrations page" icon="plug">
+Go to the Integrations section in your product settings and find HubSpot in the list of available integrations.
+</Step>
+
+<Step title="Start the connection" icon="users">
+Click Connect or Add integration next to HubSpot. A sign-in window will open.
+</Step>
+
+<Step title="Sign in to HubSpot" icon="cloud">
+Sign in with the HubSpot account you want to connect and follow the prompts to authorize access. If asked, grant the requested permissions so contacts can be read and updated.
+</Step>
+
+<Step title="Confirm and finish" icon="check">
+After authorizing, return to the integrations page and confirm the connection. You should see HubSpot listed as Connected with a timestamp.
+</Step>
+
+</Steps>
+
+<Callout kind="info">
+If you are connecting HubSpot for multiple customers or to publish a public app, use the standard HubSpot sign-in flow. For a single, internal connection you can also use a HubSpot private app—ask your admin if you are unsure.
+</Callout>
+
+## Map your fields
+
+Mapping tells the system which HubSpot property corresponds to each field in your account. You only need to map the fields you use.
+
+<Steps>
+
+<Step title="Open field mapping" icon="settings">
+From the HubSpot integration card, choose Manage or Settings and open Field mapping.
+</Step>
+
+<Step title="Match fields" icon="code">
+For each field in your product, pick the matching HubSpot property from the dropdown. Common fields include email, first name, last name, phone, and company.
+</Step>
+
+<Step title="Save and test mapping" icon="play-circle">
+Save your mapping and run a quick test by syncing a single contact or creating a test contact in HubSpot.
+</Step>
+
+</Steps>
+
+<ResponseField name="email" field-type="string" required="true">
+Primary email address used to match contacts.
+</ResponseField>
+
+<ResponseField name="firstname" field-type="string">
+Contact first name.
+</ResponseField>
+
+<ResponseField name="lastname" field-type="string">
+Contact last name.
+</ResponseField>
+
+<ResponseField name="phone" field-type="string">
+Phone number.
+</ResponseField>
+
+<ResponseField name="company" field-type="string">
+Associated company name.
+</ResponseField>
+
+<Callout kind="tip">
+If you use any custom fields in your product, create matching custom properties in HubSpot and then map them here.
+</Callout>
+
+## What to expect after connecting
+
+- Initial sync: the first sync may take a few minutes depending on how many contacts you have.
+- Matching: contacts are usually matched by email. If an email is missing, the system may use another identifier if available.
+- Ongoing sync: after the initial sync, changes sync automatically. You can check recent sync activity in the integration details.
+- Conflicts: when the same field is changed in both systems, the mapping settings determine which value wins.
+
+<Callout kind="alert">
+If you import a very large number of contacts at once, processing may take longer. You will see progress or status messages in the integration UI.
+</Callout>
+
+## Test the integration
+
+<Steps>
+
+<Step title="Create a test contact in HubSpot" icon="file-text">
+Add a contact in HubSpot with an email you control.
+</Step>
+
+<Step title="Check your product" icon="search">
+Open the Contacts section in your product and confirm the new contact appears with the same information.
+</Step>
+
+<Step title="Edit and re-check" icon="edit-2">
+Change one field (for example, phone) in HubSpot and confirm the change syncs to your product, then change it in your product and confirm it syncs back if two-way sync is enabled.
+</Step>
+
+</Steps>
+
+## Best practices
+
+- Map required fields first (for example, email) so matching works reliably.
+- Test with a small set of contacts before syncing your entire customer list.
+- Keep sensitive credentials secure and limit who can manage integrations.
+- Use a developer or test HubSpot account for early testing to avoid affecting production data.
+
+<Callout kind="danger">
+Do not share HubSpot admin credentials. If someone leaves your team, revoke or update integration access in HubSpot.
+</Callout>
+
+## Frequently asked questions
+
+<ExpandableGroup>
+
+<Expandable title="Can I sync custom fields from HubSpot?">
+Yes. Create the custom property in HubSpot, then add it in the Field mapping screen so it maps to the corresponding field in your product.
+</Expandable>
+
+<Expandable title="How quickly do changes appear?">
+Most changes appear within minutes. Small delays may occur during heavy activity or large imports.
+</Expandable>
+
+<Expandable title="Can I stop syncing at any time?">
+Yes. Disable or disconnect HubSpot from the Integrations page. Existing data already imported will remain in your product unless you remove it explicitly.
+</Expandable>
+
+</ExpandableGroup>
+
+## Related resources
+
+<Columns cols={3}>
+
+<Card title="Integrations overview" href="/integrations" icon="plug">
+Learn more about available integrations and when to use them.
+</Card>
+
+<Card title="Quick Start" href="/quickstart" icon="zap">
+A short setup guide for new accounts.
+</Card>
+
+<Card title="Creating CIMs" href="/creating-cims" icon="file-text">
+If you model contacts or companies, this guide helps you design fields and data models.
+</Card>
+
+</Columns>
