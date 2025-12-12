@@ -1,0 +1,137 @@
+---
+title: Integrations
+description: Overview of available integrations — CRM, eSignatures, Zapier, and custom API/webhooks — with quick setup guidance and links to related docs.
+---
+
+## Integrations overview
+
+This page summarizes the integrations available for the platform and gives a short, practical path to get each one running. If you need a deeper reference for event delivery or payloads, see [Webhooks](/webhooks). If you're new to the platform, start with [Quick start](/quickstart).
+
+<Callout kind="info">
+
+Supported integration types covered on this page: CRM connectors, electronic signatures, Zapier automations, and custom integrations using our API or webhooks.
+
+</Callout>
+
+### Prerequisites
+
+- An account with appropriate permissions to create integrations.
+- API credentials if you plan to use the API or webhooks.
+- Access to the third-party service (CRM, eSign provider, Zapier) and any required API keys.
+
+### CRM integrations
+
+CRM integrations sync records and key events between this platform and your sales or customer systems. Typical uses:
+
+- Create or update records when documents are created or completed.
+- Lookup customer data to prefill templates.
+- Push status changes into opportunity workflows.
+
+Common implementation patterns:
+- Use the CRM's REST API to upsert records from platform events.
+- Map a minimal set of fields (ID, email, status, timestamp) to keep sync simple.
+- Handle duplicate prevention and rate limits in the CRM.
+
+If you need a starting point for event delivery, use the guidance under [Webhooks](/webhooks).
+
+### eSignatures
+
+eSignature integrations send documents to a signing provider and track signing status back in the platform.
+
+Key recommendations:
+- Use templating to keep documents consistent and minimize per-request changes.
+- Persist provider-specific identifiers so you can reconcile status updates.
+- Listen for signature-complete events and update the local status atomically.
+
+Many providers offer direct APIs and webhook callbacks. Treat the provider as the source of truth for signing events and reconcile differences periodically.
+
+### Zapier
+
+Zapier provides a no-code way to connect the platform to hundreds of apps.
+
+- Use Zapier when you need quick automations without writing server code.
+- Common Zaps: create CRM leads, send Slack notifications, or create tasks in project tools.
+- For reliable event delivery, route platform events to a webhook endpoint that Zapier consumes, or use Zapier’s built-in webhook trigger.
+
+Zapier is ideal for prototypes and lightweight automations. For production-critical flows prefer direct API integrations or webhooks for better reliability and observability.
+
+### Custom API and webhooks
+
+Custom integrations give you full control over data flow and are the recommended approach for production workflows.
+
+<Steps>
+
+<Step title="1. plan events and fields" icon="settings">
+
+Decide which platform events you need (for example: document.created, document.completed) and which fields are required in each payload. Keep payloads minimal and include a stable external id for each record.
+
+</Step>
+
+<Step title="2. secure authentication" icon="lock">
+
+Choose an authentication method for your integration:
+
+- Server-to-server requests: use API keys with least privilege.
+- Webhook endpoints: verify requests with a shared secret or signature header.
+
+</Step>
+
+<Step title="3. deliver and handle events" icon="terminal">
+
+Create an endpoint to receive events and process them reliably. A typical webhook payload looks like:
+
+```json
+{
+  "event": "document.completed",
+  "document_id": "doc_12345",
+  "external_id": "crm_67890",
+  "timestamp": "2025-01-01T12:00:00Z",
+  "metadata": {
+    "signed_by": "alice@example.com"
+  }
+}
+```
+
+When sending events from your system to the platform, use an authenticated POST with JSON:
+
+```bash
+curl -X POST "https://api.example.com/integrations/events" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event": "document.created",
+    "document_id": "doc_789",
+    "external_id": "crm_123"
+  }'
+```
+
+For incoming webhooks from the platform, validate the signature, acknowledge receipt with a 2xx status, and process events idempotently.
+
+</Step>
+
+</Steps>
+
+<Callout kind="tip">
+
+For webhook reliability, implement retries and idempotency. If a webhook fails, the platform will retry delivery according to the configured retry policy. See [Webhooks](/webhooks) for retry and signing details.
+
+</Callout>
+
+### When to choose each option
+
+- Use CRM connectors when you need tight record synchronization with a specific sales system.
+- Use eSignature provider integrations for legally binding signature flows and provider features (templates, audit trails).
+- Use Zapier for rapid prototyping and simple automations without developer resources.
+- Choose custom API/webhooks for production-grade integrations that need reliability, observability, and fine-grained control.
+
+<Callout kind="alert">
+
+If your integration handles sensitive data, follow security best practices: use TLS, rotate keys, limit scopes, and log minimal sensitive information.
+
+</Callout>
+
+### Next steps
+
+- Start with [Quick start](/quickstart) if you haven't set up API credentials.
+- Implement event consumption using the patterns above and verify with the [Webhooks](/webhooks) guide.
+- For questions about supported payload fields or event types, contact your account team or support.

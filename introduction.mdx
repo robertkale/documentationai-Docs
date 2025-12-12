@@ -1,22 +1,39 @@
 ---
 title: Introduction to Cimshare
-description: Discover Cimshare, the AI-powered platform that simplifies creating, sharing, and managing Confidential Information Memorandums for brokers and advisors.
+description: >-
+  Discover Cimshare, the AI-powered platform that simplifies creating, sharing,
+  and managing Confidential Information Memorandums for brokers and advisors.
 ---
-
 ## Overview
 
 Cimshare empowers brokers and advisors to create professional Confidential Information Memorandums (CIMs) in minutes using AI automation. You provide your notes and the business website, and Cimshare generates a complete CIM with financial analysis, SDE breakdowns, and customizable branding. Share securely via custom URLs or eSignatures while integrating with your CRM.
 
 <Columns cols={3}>
-  <Card title="AI-Powered Creation" icon="zap" href="/docs/quickstart">
+
+  <Card title="AI-Powered Creation" href="/docs/quickstart" icon="zap" horizontal="false">
+
     Generate CIMs automatically from notes and websites.
+
   </Card>
-  <Card title="Secure Sharing" icon="shield" href="/docs/sharing">
+
+  <Card title="Secure Sharing" href="/docs/sharing" icon="shield" horizontal="false">
+
     Password protection and custom links for clients.
+
   </Card>
-  <Card title="eSignatures & CRM" icon="users" href="/docs/integrations">
+
+  <Card title="eSignatures & CRM" href="/docs/integrations" icon="users" horizontal="false">
+
     Built-in signing and CRM sync for seamless workflows.
+
   </Card>
+
+  <Card title="API & integrations" href="/docs/integrations" icon="cloud" horizontal="false">
+
+    Connect CRMs, webhooks, and the API for automation.
+
+  </Card>
+
 </Columns>
 
 ## Key Benefits
@@ -24,15 +41,16 @@ Cimshare empowers brokers and advisors to create professional Confidential Infor
 You save hours on manual CIM drafting. Cimshare handles layout, data extraction from websites, and SDE analysis. Customize with your branding and track client interactions.
 
 <Callout kind="success">
+  
   Brokers report 80% faster deal preparation with Cimshare.
+
 </Callout>
 
 <Tabs>
-  <Tab title="Brokers" icon="users">
-    Focus on deals while AI builds CIMs with accurate financials.
-  </Tab>
-  <Tab title="Advisors" icon="book-open">
-    Streamline M&A processes with eSignatures and CRM integration.
+  <Tab title="Brokers & Advisors" icon="users">
+    
+    Focus on deals while AI builds CIMs with accurate financials. Streamline M&A processes with eSignatures and CRM integration.
+
   </Tab>
 </Tabs>
 
@@ -41,20 +59,29 @@ You save hours on manual CIM drafting. Cimshare handles layout, data extraction 
 Follow these steps to create your first CIM:
 
 <Steps>
-  <Step title="Input Data" icon="edit-3">
+  <Step title="Input Data" icon="edit-3" title-type="p">
+    
     Enter your notes and the target business website URL.
+
   </Step>
-  <Step title="AI Generation" icon="zap">
+
+  <Step title="AI Generation" icon="zap" title-type="p">
+    
     Cimshare extracts data, performs SDE analysis, and formats the CIM.
+
   </Step>
-  <Step title="Customize & Share" icon="share-2">
+
+  <Step title="Customize & Share" icon="share-2" title-type="p">
+    
     Add branding, set password, and send via custom link or email.
+
   </Step>
 </Steps>
 
 Here's a simple API example to generate a CIM programmatically:
 
-<CodeGroup tabs="JavaScript,Python">
+<CodeGroup tabs="JavaScript,Python" show-lines="true">
+  
   ```javascript
   const cimshare = require('cimshare-sdk');
 
@@ -67,6 +94,7 @@ Here's a simple API example to generate a CIM programmatically:
     console.log(`CIM URL: ${cim.shareUrl}`);
   }
   ```
+
   ```python
   import cimshare
 
@@ -88,27 +116,34 @@ graph TD
     E --> F[Secure Share]
 ```
 
-## Security and Affordability
+## Security and affordability
 
-Cimshare prioritizes data protection with AES-256 encryption, password-protected links, and audit logs. No long-term contracts—start at `{<span>$</span>}29` per month per user.
+Cimshare prioritizes data protection with AES-256 encryption, password-protected links, and audit logs. No long-term contracts—start at $29 per month per user.
 
 <ExpandableGroup>
   <Expandable title="Pricing Tiers" default-open="true">
     
-| Tier     | Price      | Features                          |
-|----------|------------|-----------------------------------|
-| Starter  | `{<span>$</span>}29/mo` | 10 CIMs, basic sharing            |
-| Pro      | `{<span>$</span>}79/mo` | Unlimited CIMs, eSignatures, CRM  |
-| Enterprise | Custom   | White-label, API access           |
+    | Tier       | Price     | Features                         |
+    | ---------- | --------- | -------------------------------- |
+    | Starter    | $29/mo    | 10 CIMs, basic sharing           |
+    | Pro        | $79/mo    | Unlimited CIMs, eSignatures, CRM |
+    | Enterprise | Custom    | White-label, API access          |
 
   </Expandable>
-  <Expandable title="Security Features">
+
+  <Expandable title="Security Features" default-open="false">
+    
     - Password protection on all shares
+
     - eSignature compliance (ESIGN Act)
+
     - SOC 2 Type II certified infrastructure
+
   </Expandable>
 </ExpandableGroup>
 
 <Callout kind="tip">
+  
   Integrate with your CRM via webhooks for automatic deal updates.
+
 </Callout>
